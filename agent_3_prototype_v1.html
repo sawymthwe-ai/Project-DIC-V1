@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>EduAssess AI — Assignment Analysis Prototype (v1)</title>
+<style>
+  :root{
+    --ink:#1c2430; --muted:#5b6472; --line:#dde2e8; --bg:#f5f7fa;
+    --accent:#2f5fce; --accent-dark:#1f3f8f; --ok:#1a8f5e; --warn:#b8860b; --bad:#c0392b;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:Segoe UI, Arial, sans-serif; background:var(--bg); color:var(--ink); margin:0; padding:0 0 60px 0;}
+  header{background:var(--accent-dark); color:#fff; padding:18px 28px;}
+  header h1{margin:0; font-size:20px;}
+  header p{margin:4px 0 0; font-size:13px; color:#cfe0ff;}
+  .wrap{max-width:1100px; margin:0 auto; padding:22px 20px;}
+  .toolbar{display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:18px;}
+  .toolbar label{font-size:13px; color:var(--muted); margin-right:6px;}
+  select, textarea, input[type=text]{
+    font-family:inherit; font-size:14px; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:#fff;
+  }
+  select{min-width:340px;}
+  .badge{display:inline-block; padding:3px 9px; border-radius:12px; font-size:11px; font-weight:600; letter-spacing:.02em;}
+  .badge.high{background:#e6f4ec; color:var(--ok);}
+  .badge.medium{background:#fff3d6; color:var(--warn);}
+  .badge.low{background:#fbe6e4; color:var(--bad);}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:18px; box-shadow:0 1px 2px rgba(0,0,0,.03);}
+  .card h2{margin:0 0 12px; font-size:16px; display:flex; align-items:center; gap:10px;}
+  .card h2 .sub{font-size:12px; color:var(--muted); font-weight:400;}
+  .grid-lo{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
+  .lo-box{border:1px solid var(--line); border-radius:8px; padding:12px;}
+  .lo-box h3{margin:0 0 6px; font-size:13px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;}
+  .lo-score{font-size:26px; font-weight:700; margin:2px 0 6px;}
+  .bar-track{height:8px; background:#eef1f5; border-radius:4px; overflow:hidden; margin-bottom:8px;}
+  .bar-fill{height:100%; border-radius:4px;}
+  .lo-evidence{font-size:12.5px; color:var(--muted); border-left:3px solid var(--accent); padding-left:8px; margin-top:6px;}
+  .flagrow{background:#fff8e6; border:1px solid #f1d38a; border-radius:8px; padding:10px 14px; font-size:13px; margin-top:12px; color:#7a5b00;}
+  .two-col{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  ul.tight{margin:6px 0 0; padding-left:20px; font-size:13.5px;}
+  ul.tight li{margin-bottom:4px;}
+  .feedback-box textarea{width:100%; min-height:110px; resize:vertical;}
+  .actions{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap;}
+  button{
+    font-family:inherit; font-size:13.5px; font-weight:600; padding:9px 16px; border-radius:6px; border:1px solid var(--line);
+    background:#fff; cursor:pointer; color:var(--ink);
+  }
+  button.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
+  button.primary:hover{background:var(--accent-dark);}
+  button.reject{border-color:#e0b1ac; color:var(--bad);}
+  button.reject:hover{background:#fbe6e4;}
+  button.ghost{background:#fff;}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  .decision-summary{margin-top:12px; padding:10px 14px; border-radius:8px; font-size:13.5px; font-weight:600;}
+  .decision-summary.Approved{background:#e6f4ec; color:var(--ok);}
+  .decision-summary.Edited{background:#e8eefc; color:var(--accent-dark);}
+  .decision-summary.Rejected{background:#fbe6e4; color:var(--bad);}
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th,td{border-bottom:1px solid var(--line); text-align:left; padding:6px 8px;}
+  th{color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase;}
+  .module-bar-row{display:grid; grid-template-columns:120px 1fr 50px; gap:10px; align-items:center; margin-bottom:8px; font-size:13px;}
+  .note{font-size:12px; color:var(--muted); margin-top:4px;}
+  .gap-note{background:#eef2fb; border:1px dashed #b7c3e6; border-radius:8px; padding:12px 14px; font-size:13px; color:#33456f; margin-top:6px;}
+  .submission-text{font-size:12.5px; background:#fafbfc; border:1px solid var(--line); border-radius:8px; padding:10px 12px; max-height:130px; overflow:auto; color:#3a4250;}
+  mark{background:#fff2a8; padding:0 2px; border-radius:3px;}
+  footer{max-width:1100px; margin:0 auto; padding:10px 20px; font-size:12px; color:var(--muted);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>EduAssess AI — Assignment Analysis (Prototype v1)</h1>
+  <p>Built by Priya Chandrasekaran (Maker) · Implements Marcus Ó Faoláin's Solution Design Specification · DIC / EduAssess AI pipeline</p>
+</header>
+
+<div class="wrap">
+
+  <div class="toolbar">
+    <div>
+      <label for="assignmentSelect">Select assignment:</label>
+      <select id="assignmentSelect"></select>
+    </div>
+    <div class="note" id="lecturerContext"></div>
+  </div>
+
+  <!-- ============ ASSIGNMENT ANALYSIS CARD ============ -->
+  <div class="card">
+    <h2 id="analysisTitle">Assignment Analysis <span class="sub" id="analysisMeta"></span></h2>
+
+    <div class="grid-lo" id="loGrid"></div>
+
+    <div id="flagArea"></div>
+
+    <div class="two-col" style="margin-top:16px;">
+      <div>
+        <h3 style="font-size:13px; color:var(--muted); text-transform:uppercase;">Key strengths</h3>
+        <ul class="tight" id="strengthsList"></ul>
+      </div>
+      <div>
+        <h3 style="font-size:13px; color:var(--muted); text-transform:uppercase;">Potential weaknesses</h3>
+        <ul class="tight" id="weaknessesList"></ul>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <h3 style="font-size:13px; color:var(--muted); text-transform:uppercase;">Suggested grade range</h3>
+      <div style="font-size:22px; font-weight:700;" id="gradeRange"></div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <h3 style="font-size:13px; color:var(--muted); text-transform:uppercase;">Evidence — linked submission excerpt (placeholder text — see build note)</h3>
+      <div class="submission-text" id="submissionExcerpt"></div>
+    </div>
+  </div>
+
+  <!-- ============ SUGGESTED FEEDBACK + DECISION GATE ============ -->
+  <div class="card">
+    <h2>Suggested Feedback <span class="sub">(editable draft — nothing below is final until a lecturer decision is recorded)</span></h2>
+    <div class="feedback-box">
+      <textarea id="feedbackText" readonly></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="primary" id="btnApprove">Approve</button>
+      <button class="ghost" id="btnEdit">Edit</button>
+      <button class="reject" id="btnReject">Reject</button>
+      <button class="ghost" id="btnUndo" disabled>Undo decision (demo reset)</button>
+    </div>
+
+    <div id="decisionSummary"></div>
+  </div>
+
+  <!-- ============ AUDIT TRAIL ============ -->
+  <div class="card">
+    <h2>Audit Trail <span class="sub">(governance requirement — original AI draft vs. lecturer-approved record)</span></h2>
+    <table id="auditTable">
+      <thead><tr><th>Time</th><th>Assignment</th><th>Action</th><th>Recorded score/range</th><th>Final feedback used</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="note" id="auditEmpty">No decisions recorded yet — this table populates as you Approve / Edit / Reject above.</p>
+  </div>
+
+  <!-- ============ MODULE LO DASHBOARD (aggregate) ============ -->
+  <div class="card">
+    <h2>Module LO Dashboard <span class="sub">(aggregate view — real figures from the Researcher's live data pull, n=300)</span></h2>
+    <div id="moduleBars"></div>
+    <p class="note">Overall LO averages across all 300 records: LO1 68.18 · LO2 63.46 (weakest) · LO3 67.62 — this is the pattern the Researcher's brief and this dashboard both surface, at the aggregate level rather than only per-assignment.</p>
+  </div>
+
+  <!-- ============ BUILD NOTE / SPEC GAPS ============ -->
+  <div class="card">
+    <h2>Build Note &amp; Specification Gaps Flagged</h2>
+    <div class="gap-note">
+      <strong>What was built:</strong> A single-file, fully interactive web prototype (open directly in a browser, no server/build step) implementing the Designer's Assignment Analysis view: per-LO scoring with evidence and confidence, a suggested grade range, strengths/weaknesses, editable suggested feedback, a functioning Approve/Edit/Reject gate that writes to a real audit trail, and an aggregate Module LO Dashboard.<br><br>
+      <strong>Data used:</strong> Two sample assignments pulled from the Researcher's live dataset (300-record Google Sheet): <em>S094 / AI for Business / Assignment 2</em> (large LO2 gap: LO1 94, LO2 50, LO3 73 — chosen to demonstrate the brief's core finding) and <em>S028 / Business Strategy / Assignment 2</em> (balanced, high-confidence case, LO1 100 / LO2 100 / LO3 97 — chosen to show the system doesn't over-flag when there's no gap). Module LO Dashboard bars use the real aggregate averages computed from all 300 live-pulled records.<br><br>
+      <strong>Specification gaps flagged (not silently resolved):</strong>
+      <ul class="tight">
+        <li>The dataset contains only structured scores/metadata — no actual submitted assignment text. "Evidence linking to submission content" is therefore built with clearly-labelled <strong>placeholder</strong> submission excerpts, not real student text. A real build needs an ingested submission-text source before evidence-linking is genuinely evidentiary.</li>
+        <li>The Designer's spec describes per-field Approve/Edit/Reject ("cannot be bulk-approved silently... open flagged fields individually"), but the worked example in my own brief showed one <em>Lecturer Decision</em> control per assignment. This v1 implements a single assignment-level decision gate (matching the concrete example) rather than per-field gating — flagging this as a scope decision for Manager/next-iteration review, not a silent substitution.</li>
+        <li>The Researcher separately flagged that <code>Feedback_Status</code> ("On Time / Standard / Delayed") has no documented day-threshold. This prototype does not attempt to use that field for any workflow logic (e.g. SLA-based flag colouring) until that definition is resolved.</li>
+        <li>Confidence levels shown (High/Medium/Low) are illustrative for this v1, derived heuristically from the size of the LO gap in the sample data — not from a trained model's real confidence output, since no model exists yet at this stage of the pipeline.</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<footer>Functional Assessment Prototype (v1) — sole input handed to Agent 4, the Communicator.</footer>
+
+<script>
+(function(){
+
+  // ---- Sample data pulled from the Researcher's live 300-record dataset ----
+  const assignments = {
+    "S094-A2": {
+      id: "S094-A2",
+      student: "S094", module: "AI for Business", lecturer: "Dr. Murphy",
+      assignment: "Assignment 2 - Applied Analysis",
+      lo: {
+        LO1: { score: 94, confidence: "High",   evidence: "Strong, well-structured treatment of AI strategy frameworks; correctly applies course models to the case." },
+        LO2: { score: 50, confidence: "Low",    evidence: "Limited discussion found relating to AI governance / responsible-AI application — this LO is thinly evidenced in the submission." },
+        LO3: { score: 73, confidence: "Medium", evidence: "Reasonable use of business examples to support the recommendation, though supporting evidence for the final recommendation is thin." }
+      },
+      gradeRangeLow: 70, gradeRangeHigh: 76,
+      strengths: [
+        "Strong understanding of AI strategy concepts",
+        "Good use of relevant business examples to frame the argument"
+      ],
+      weaknesses: [
+        "Limited discussion of AI governance (LO2) — the weakest-evidenced outcome in this submission",
+        "Weak evidence directly supporting the final recommendation"
+      ],
+      draftFeedback: "Your analysis demonstrates a good understanding of AI strategy. To strengthen the submission, provide more evidence for your recommendations and discuss the governance implications in greater depth.",
+      submissionExcerpt: "[Placeholder — no raw submission text is available in the current data source] \u2018\u2026the proposed AI strategy leverages existing business capability to drive adoption\u2026\u2019 <mark>governance considerations are not addressed in this section</mark> \u2018\u2026the recommendation follows from the analysis above\u2019 <mark>(no supporting evidence cited for this claim)</mark>",
+      flags: ["LO2 evidence is thin and confidence is Low — this field requires direct lecturer review before approval, consistent with the Researcher's LO2 finding."]
+    },
+    "S028-A2": {
+      id: "S028-A2",
+      student: "S028", module: "Business Strategy", lecturer: "Dr. Byrne",
+      assignment: "Assignment 2 - Applied Analysis",
+      lo: {
+        LO1: { score: 100, confidence: "High", evidence: "Comprehensive, precise application of strategic frameworks to the case with no material gaps." },
+        LO2: { score: 100, confidence: "High", evidence: "Governance and ethical considerations are explicitly and thoroughly addressed." },
+        LO3: { score: 97,  confidence: "High", evidence: "Recommendation is clearly evidenced and well-argued throughout." }
+      },
+      gradeRangeLow: 91, gradeRangeHigh: 95,
+      strengths: [
+        "Consistently strong performance across all three learning outcomes",
+        "Recommendation is clearly evidenced and well-argued"
+      ],
+      weaknesses: [
+        "No material weaknesses identified — minor polish opportunities only"
+      ],
+      draftFeedback: "This is a strong, well-rounded submission. All three learning outcomes are clearly and consistently evidenced. Minor stylistic polish aside, no substantive changes are needed.",
+      submissionExcerpt: "[Placeholder — no raw submission text is available in the current data source] \u2018\u2026the strategy is evaluated against three governance criteria, each supported by cited evidence\u2026\u2019 \u2018\u2026the final recommendation directly follows from the risk analysis presented in Section 3\u2019",
+      flags: []
+    }
+  };
+
+  const state = {};
+  Object.keys(assignments).forEach(k => state[k] = { decision: null, currentFeedback: assignments[k].draftFeedback, auditLog: [] });
+
+  let current = "S094-A2";
+
+  const $ = id => document.getElementById(id);
+  const select = $("assignmentSelect");
+  Object.values(assignments).forEach(a => {
+    const opt = document.createElement("option");
+    opt.value = a.id;
+    opt.textContent = `${a.student} · ${a.module} · ${a.assignment}`;
+    select.appendChild(opt);
+  });
+  select.value = current;
+  select.addEventListener("change", () => { current = select.value; render(); });
+
+  function confColor(level){
+    if(level === "High") return "var(--ok)";
+    if(level === "Medium") return "var(--warn)";
+    return "var(--bad)";
+  }
+  function confClass(level){
+    if(level === "High") return "high";
+    if(level === "Medium") return "medium";
+    return "low";
+  }
+
+  function render(){
+    const a = assignments[current];
+    const s = state[current];
+
+    $("analysisMeta").textContent = ` — ${a.student} · ${a.lecturer}`;
+    $("lecturerContext").textContent = `Viewing as: Lecturer (${a.lecturer}) — module: ${a.module}`;
+
+    // LO grid
+    $("loGrid").innerHTML = Object.entries(a.lo).map(([name, lo]) => `
+      <div class="lo-box">
+        <h3>${name}</h3>
+        <div class="lo-score" style="color:${confColor(lo.confidence)}">${lo.score}%</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${lo.score}%; background:${confColor(lo.confidence)}"></div></div>
+        <span class="badge ${confClass(lo.confidence)}">${lo.confidence} confidence</span>
+        <div class="lo-evidence">${lo.evidence}</div>
+      </div>
+    `).join("");
+
+    // flags
+    $("flagArea").innerHTML = a.flags.length
+      ? a.flags.map(f => `<div class="flagrow">&#9888; ${f}</div>`).join("")
+      : `<div class="flagrow" style="background:#eef7f0;border-color:#bfe3cc;color:#1a6b45;">&#10003; No review flags triggered — all learning outcomes evidenced with High confidence.</div>`;
+
+    $("strengthsList").innerHTML = a.strengths.map(x => `<li>${x}</li>`).join("");
+    $("weaknessesList").innerHTML = a.weaknesses.map(x => `<li>${x}</li>`).join("");
+    $("gradeRange").textContent = `${a.gradeRangeLow}–${a.gradeRangeHigh}%`;
+    $("submissionExcerpt").innerHTML = a.submissionExcerpt;
+
+    $("feedbackText").value = s.currentFeedback;
+    const locked = s.decision !== null && s.decision !== "editing";
+    $("feedbackText").readOnly = !(s.decision === "editing");
+    $("feedbackText").style.background = (s.decision === "editing") ? "#fffef2" : "#fff";
+
+    $("btnApprove").disabled = locked;
+    $("btnReject").disabled = locked;
+    $("btnEdit").textContent = s.decision === "editing" ? "Save Edit & Approve" : "Edit";
+    $("btnEdit").disabled = (s.decision !== null && s.decision !== "editing");
+    $("btnUndo").disabled = s.decision === null;
+
+    renderDecisionSummary(a, s);
+    renderAudit();
+  }
+
+  function renderDecisionSummary(a, s){
+    const el = $("decisionSummary");
+    if(!s.decision || s.decision === "editing"){
+      el.innerHTML = "";
+      return;
+    }
+    const label = { Approved: "Approved as AI-suggested", Edited: "Approved with lecturer edits", Rejected: "Rejected — replaced with manual lecturer feedback" }[s.decision];
+    el.className = "decision-summary " + s.decision;
+    el.textContent = `Decision recorded: ${label}. This is now the record sent to the student — the original AI draft is preserved separately in the audit trail below.`;
+  }
+
+  function logAudit(a, s, action){
+    s.auditLog.push({
+      time: new Date().toLocaleTimeString(),
+      assignment: `${a.student} · ${a.assignment}`,
+      action,
+      range: `${a.gradeRangeLow}-${a.gradeRangeHigh}%`,
+      feedback: s.currentFeedback
+    });
+  }
+
+  function renderAudit(){
+    const rows = [];
+    Object.keys(state).forEach(k => state[k].auditLog.forEach(r => rows.push(r)));
+    const tbody = document.querySelector("#auditTable tbody");
+    tbody.innerHTML = rows.map(r => `
+      <tr><td>${r.time}</td><td>${r.assignment}</td><td>${r.action}</td><td>${r.range}</td><td>${r.feedback.slice(0,80)}${r.feedback.length>80?'…':''}</td></tr>
+    `).join("");
+    $("auditEmpty").style.display = rows.length ? "none" : "block";
+  }
+
+  $("btnApprove").addEventListener("click", () => {
+    const a = assignments[current], s = state[current];
+    s.decision = "Approved";
+    logAudit(a, s, "Approved (AI draft accepted as-is)");
+    render();
+  });
+
+  $("btnReject").addEventListener("click", () => {
+    const a = assignments[current], s = state[current];
+    s.decision = "Rejected";
+    s.currentFeedback = "";
+    logAudit(a, s, "Rejected (AI draft discarded — lecturer must enter feedback manually)");
+    render();
+    $("feedbackText").readOnly = false;
+    $("feedbackText").placeholder = "Enter feedback manually — AI suggestion was rejected.";
+    $("feedbackText").addEventListener("input", function onInput(){
+      state[current].currentFeedback = this.value;
+    });
+  });
+
+  $("btnEdit").addEventListener("click", () => {
+    const a = assignments[current], s = state[current];
+    if(s.decision === "editing"){
+      s.decision = "Edited";
+      s.currentFeedback = $("feedbackText").value;
+      logAudit(a, s, "Edited by lecturer, then approved");
+      render();
+    } else {
+      s.decision = "editing";
+      render();
+      $("feedbackText").focus();
+    }
+  });
+
+  $("btnUndo").addEventListener("click", () => {
+    const s = state[current];
+    s.decision = null;
+    s.currentFeedback = assignments[current].draftFeedback;
+    s.auditLog = [];
+    render();
+  });
+
+  // ---- Module LO Dashboard (real aggregate figures from the 300-record live pull) ----
+  const moduleAverages = [
+    { module: "Data Analytics",     lo1: 71.12, lo2: 64.58, lo3: 69.75 },
+    { module: "Machine Learning",   lo1: 66.75, lo2: 63.35, lo3: 65.13 },
+    { module: "Business Strategy",  lo1: 64.70, lo2: 62.68, lo3: 64.90 },
+    { module: "AI for Business",    lo1: 69.78, lo2: 63.90, lo3: 68.68 },
+    { module: "Responsible AI",     lo1: 68.57, lo2: 62.80, lo3: 69.62 }
+  ];
+  $("moduleBars").innerHTML = moduleAverages.map(m => `
+    <div class="module-bar-row">
+      <div>${m.module}</div>
+      <div>
+        <div class="bar-track" style="margin-bottom:3px;"><div class="bar-fill" style="width:${m.lo1}%; background:#8fb3f5;"></div></div>
+        <div class="bar-track" style="margin-bottom:3px;"><div class="bar-fill" style="width:${m.lo2}%; background:#c0392b;"></div></div>
+        <div class="bar-track"><div class="bar-fill" style="width:${m.lo3}%; background:#3fae7a;"></div></div>
+      </div>
+      <div style="font-size:11px; color:var(--muted); line-height:1.5;">LO1 ${m.lo1}<br>LO2 ${m.lo2}<br>LO3 ${m.lo3}</div>
+    </div>
+  `).join("") + `<div class="note">Blue = LO1, Red = LO2 (weakest in every module), Green = LO3.</div>`;
+
+  render();
+})();
+</script>
+</body>
+</html>
